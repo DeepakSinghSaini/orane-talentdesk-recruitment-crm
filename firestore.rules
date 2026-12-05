@@ -1,0 +1,460 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'deepaksinghsaini40@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCandidateStatus(status) {
+      return status in [
+        'New Application',
+        'Screening',
+        'Shortlisted',
+        'Interview Scheduled',
+        'Interview Completed',
+        'Selected',
+        'Rejected',
+        'On Hold'
+      ];
+    }
+
+    function isValidCandidate(data) {
+      return data.keys().hasAll([
+          'candidateId',
+          'fullName',
+          'email',
+          'phone',
+          'qualification',
+          'skills',
+          'workExperience',
+          'appliedPosition',
+          'applicationDate',
+          'resumeReference',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'candidateId',
+          'fullName',
+          'email',
+          'phone',
+          'qualification',
+          'skills',
+          'workExperience',
+          'appliedPosition',
+          'applicationDate',
+          'resumeReference',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.candidateId is string && data.candidateId.size() >= 3 && data.candidateId.size() <= 24 && data.candidateId.matches('^ORN-[0-9]{4}-[0-9]{3,4}$') &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25 &&
+        data.qualification is string && data.qualification.size() >= 2 && data.qualification.size() <= 120 &&
+        data.skills is string && data.skills.size() >= 2 && data.skills.size() <= 300 &&
+        data.workExperience is string && data.workExperience.size() >= 1 && data.workExperience.size() <= 60 &&
+        data.appliedPosition is string && data.appliedPosition.size() >= 2 && data.appliedPosition.size() <= 100 &&
+        isValidDateString(data.applicationDate) &&
+        data.resumeReference is string && data.resumeReference.size() >= 2 && data.resumeReference.size() <= 200 &&
+        isValidCandidateStatus(data.status) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInterviewType(t) {
+      return t in [
+        'HR Screening',
+        'Technical Round',
+        'Case Study',
+        'Panel Interview',
+        'Final Executive'
+      ];
+    }
+
+    function isValidInterviewStatus(s) {
+      return s in [
+        'Scheduled',
+        'Rescheduled',
+        'Completed',
+        'Cancelled'
+      ];
+    }
+
+    function isValidInterview(data) {
+      return data.keys().hasAll([
+          'candidateDocId',
+          'candidateId',
+          'candidateName',
+          'appliedPosition',
+          'interviewerName',
+          'interviewDate',
+          'interviewTime',
+          'interviewType',
+          'interviewStatus',
+          'meetingNotes',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'candidateDocId',
+          'candidateId',
+          'candidateName',
+          'appliedPosition',
+          'interviewerName',
+          'interviewDate',
+          'interviewTime',
+          'interviewType',
+          'interviewStatus',
+          'meetingNotes',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.candidateDocId) &&
+        data.candidateId is string && data.candidateId.size() >= 3 && data.candidateId.size() <= 24 && data.candidateId.matches('^ORN-[0-9]{4}-[0-9]{3,4}$') &&
+        data.candidateName is string && data.candidateName.size() >= 2 && data.candidateName.size() <= 100 &&
+        data.appliedPosition is string && data.appliedPosition.size() >= 2 && data.appliedPosition.size() <= 100 &&
+        data.interviewerName is string && data.interviewerName.size() >= 2 && data.interviewerName.size() <= 100 &&
+        isValidDateString(data.interviewDate) &&
+        data.interviewTime is string && data.interviewTime.size() >= 4 && data.interviewTime.size() <= 10 &&
+        isValidInterviewType(data.interviewType) &&
+        isValidInterviewStatus(data.interviewStatus) &&
+        data.meetingNotes is string && data.meetingNotes.size() <= 500 &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScore(val) {
+      return (val is int || val is float) && val >= 1 && val <= 10;
+    }
+
+    function isValidRecommendation(rec) {
+      return rec in ['Selected', 'Rejected', 'Further Evaluation'];
+    }
+
+    function isValidEvaluation(data) {
+      return data.keys().hasAll([
+          'candidateDocId',
+          'candidateId',
+          'interviewId',
+          'candidateName',
+          'appliedPosition',
+          'interviewerName',
+          'communicationScore',
+          'technicalScore',
+          'problemSolvingScore',
+          'overallScore',
+          'writtenFeedback',
+          'recommendation',
+          'evaluationDate',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'candidateDocId',
+          'candidateId',
+          'interviewId',
+          'candidateName',
+          'appliedPosition',
+          'interviewerName',
+          'communicationScore',
+          'technicalScore',
+          'problemSolvingScore',
+          'overallScore',
+          'writtenFeedback',
+          'recommendation',
+          'evaluationDate',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.candidateDocId) &&
+        data.candidateId is string && data.candidateId.size() >= 3 && data.candidateId.size() <= 24 && data.candidateId.matches('^ORN-[0-9]{4}-[0-9]{3,4}$') &&
+        data.interviewId is string && data.interviewId.size() <= 128 &&
+        (data.interviewId == '' || isValidId(data.interviewId)) &&
+        data.candidateName is string && data.candidateName.size() >= 2 && data.candidateName.size() <= 100 &&
+        data.appliedPosition is string && data.appliedPosition.size() >= 2 && data.appliedPosition.size() <= 100 &&
+        data.interviewerName is string && data.interviewerName.size() >= 2 && data.interviewerName.size() <= 100 &&
+        isValidScore(data.communicationScore) &&
+        isValidScore(data.technicalScore) &&
+        isValidScore(data.problemSolvingScore) &&
+        isValidScore(data.overallScore) &&
+        data.writtenFeedback is string && data.writtenFeedback.size() >= 5 && data.writtenFeedback.size() <= 1000 &&
+        isValidRecommendation(data.recommendation) &&
+        isValidDateString(data.evaluationDate) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll([
+          'organizationName',
+          'departmentName',
+          'defaultInterviewDuration',
+          'passingScoreThreshold',
+          'autoSyncPipeline',
+          'ownerId',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'organizationName',
+          'departmentName',
+          'defaultInterviewDuration',
+          'passingScoreThreshold',
+          'autoSyncPipeline',
+          'ownerId',
+          'updatedAt'
+        ]) &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 80 &&
+        data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 80 &&
+        (data.defaultInterviewDuration is int || data.defaultInterviewDuration is float) && data.defaultInterviewDuration >= 15 && data.defaultInterviewDuration <= 180 &&
+        (data.passingScoreThreshold is int || data.passingScoreThreshold is float) && data.passingScoreThreshold >= 1 && data.passingScoreThreshold <= 10 &&
+        data.autoSyncPipeline is bool &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSeedStatus(data) {
+      return data.keys().hasAll(['seeded', 'ownerId', 'seededAt']) &&
+        data.keys().hasOnly(['seeded', 'ownerId', 'seededAt']) &&
+        data.seeded is bool &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.seededAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /candidates/{candidateDocId} {
+      allow get: if isVerifiedUser() && isValidId(candidateDocId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(candidateDocId) &&
+        isValidCandidate(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(candidateDocId) &&
+        isValidCandidate(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          // Action: UpdateStage
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          // Action: EditCandidateProfile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'candidateId',
+            'fullName',
+            'email',
+            'phone',
+            'qualification',
+            'skills',
+            'workExperience',
+            'appliedPosition',
+            'applicationDate',
+            'resumeReference',
+            'status',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(candidateDocId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /interviews/{interviewId} {
+      allow get: if isVerifiedUser() && isValidId(interviewId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(interviewId) &&
+        isValidInterview(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/candidates/$(incoming().candidateDocId)) &&
+        getAfter(/databases/$(database)/documents/candidates/$(incoming().candidateDocId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(interviewId) &&
+        isValidInterview(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().candidateDocId == existing().candidateDocId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          // Action: SyncCandidateName
+          incoming().diff(existing()).affectedKeys().hasOnly(['candidateName', 'updatedAt']) ||
+          (
+            existing().interviewStatus != 'Cancelled' && (
+              // Action: CancelOrCompleteInterview
+              incoming().diff(existing()).affectedKeys().hasOnly(['interviewStatus', 'updatedAt']) ||
+              // Action: RescheduleOrEditInterview
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'candidateName',
+                'appliedPosition',
+                'interviewerName',
+                'interviewDate',
+                'interviewTime',
+                'interviewType',
+                'interviewStatus',
+                'meetingNotes',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(interviewId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /evaluations/{evaluationId} {
+      allow get: if isVerifiedUser() && isValidId(evaluationId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(evaluationId) &&
+        isValidEvaluation(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/candidates/$(incoming().candidateDocId)) &&
+        getAfter(/databases/$(database)/documents/candidates/$(incoming().candidateDocId)).data.ownerId == request.auth.uid &&
+        (
+          incoming().interviewId == '' ||
+          (
+            existsAfter(/databases/$(database)/documents/interviews/$(incoming().interviewId)) &&
+            getAfter(/databases/$(database)/documents/interviews/$(incoming().interviewId)).data.ownerId == request.auth.uid
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(evaluationId) &&
+        isValidEvaluation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().candidateDocId == existing().candidateDocId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          // Action: SyncCandidateName
+          incoming().diff(existing()).affectedKeys().hasOnly(['candidateName', 'updatedAt']) ||
+          // Action: ReviseEvaluation
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'interviewerName',
+            'communicationScore',
+            'technicalScore',
+            'problemSolvingScore',
+            'overallScore',
+            'writtenFeedback',
+            'recommendation',
+            'evaluationDate',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(evaluationId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /workspaceSettings/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidWorkspaceSettings(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (userId == request.auth.uid || isAdmin()) &&
+        isValidWorkspaceSettings(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'organizationName',
+          'departmentName',
+          'defaultInterviewDuration',
+          'passingScoreThreshold',
+          'autoSyncPipeline',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+    }
+
+    match /seedStatus/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidSeedStatus(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().seededAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

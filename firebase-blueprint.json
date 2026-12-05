@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "Candidate": {
+      "title": "Candidate",
+      "description": "A job applicant registered in the Orane TalentDesk recruitment pipeline.",
+      "type": "object",
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "description": "Unique business candidate identifier (e.g. ORN-2026-001).",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^ORN-[0-9]{4}-[0-9]{3,4}$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the candidate.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Candidate contact email address.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Candidate contact phone number.",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "qualification": {
+          "type": "string",
+          "description": "Highest academic or professional qualification.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "skills": {
+          "type": "string",
+          "description": "Core skills and competencies.",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "workExperience": {
+          "type": "string",
+          "description": "Total work experience summary.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "appliedPosition": {
+          "type": "string",
+          "description": "Target role at Orane.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "applicationDate": {
+          "type": "string",
+          "description": "Date of application in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "resumeReference": {
+          "type": "string",
+          "description": "Resume document filename or reference code.",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "description": "Current stage in the recruitment pipeline.",
+          "enum": [
+            "New Application",
+            "Screening",
+            "Shortlisted",
+            "Interview Scheduled",
+            "Interview Completed",
+            "Selected",
+            "Rejected",
+            "On Hold"
+          ]
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recruiter workspace owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when candidate was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when candidate was last updated."
+        }
+      },
+      "required": [
+        "candidateId",
+        "fullName",
+        "email",
+        "phone",
+        "qualification",
+        "skills",
+        "workExperience",
+        "appliedPosition",
+        "applicationDate",
+        "resumeReference",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Interview": {
+      "title": "Interview",
+      "description": "A scheduled or completed interview session linked to a candidate.",
+      "type": "object",
+      "properties": {
+        "candidateDocId": {
+          "type": "string",
+          "description": "Firestore document ID of the candidate.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateId": {
+          "type": "string",
+          "description": "Business candidate ID (e.g. ORN-2026-001).",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^ORN-[0-9]{4}-[0-9]{3,4}$"
+        },
+        "candidateName": {
+          "type": "string",
+          "description": "Full name of the candidate.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "appliedPosition": {
+          "type": "string",
+          "description": "Applied position for context.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "interviewerName": {
+          "type": "string",
+          "description": "Assigned Orane interviewer name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "interviewDate": {
+          "type": "string",
+          "description": "Scheduled date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "interviewTime": {
+          "type": "string",
+          "description": "Scheduled time in HH:MM format.",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "interviewType": {
+          "type": "string",
+          "description": "Format or round of interview.",
+          "enum": [
+            "HR Screening",
+            "Technical Round",
+            "Case Study",
+            "Panel Interview",
+            "Final Executive"
+          ]
+        },
+        "interviewStatus": {
+          "type": "string",
+          "description": "Current status of the scheduled interview.",
+          "enum": [
+            "Scheduled",
+            "Rescheduled",
+            "Completed",
+            "Cancelled"
+          ]
+        },
+        "meetingNotes": {
+          "type": "string",
+          "description": "Optional interview logistics or preparation notes.",
+          "maxLength": 500
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recruiter workspace owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when interview was scheduled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when interview was last updated."
+        }
+      },
+      "required": [
+        "candidateDocId",
+        "candidateId",
+        "candidateName",
+        "appliedPosition",
+        "interviewerName",
+        "interviewDate",
+        "interviewTime",
+        "interviewType",
+        "interviewStatus",
+        "meetingNotes",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Evaluation": {
+      "title": "Evaluation",
+      "description": "Structured interview evaluation scorecard and hiring recommendation.",
+      "type": "object",
+      "properties": {
+        "candidateDocId": {
+          "type": "string",
+          "description": "Firestore document ID of the candidate.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateId": {
+          "type": "string",
+          "description": "Business candidate ID (e.g. ORN-2026-001).",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^ORN-[0-9]{4}-[0-9]{3,4}$"
+        },
+        "interviewId": {
+          "type": "string",
+          "description": "Optional linked interview document ID.",
+          "maxLength": 128
+        },
+        "candidateName": {
+          "type": "string",
+          "description": "Full name of the candidate.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "appliedPosition": {
+          "type": "string",
+          "description": "Applied position for context.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "interviewerName": {
+          "type": "string",
+          "description": "Name of the evaluating interviewer.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "communicationScore": {
+          "type": "number",
+          "description": "Communication competency score (1 to 10)."
+        },
+        "technicalScore": {
+          "type": "number",
+          "description": "Technical or role-related score (1 to 10)."
+        },
+        "problemSolvingScore": {
+          "type": "number",
+          "description": "Problem-solving score (1 to 10)."
+        },
+        "overallScore": {
+          "type": "number",
+          "description": "Overall weighted or averaged score (1 to 10)."
+        },
+        "writtenFeedback": {
+          "type": "string",
+          "description": "Detailed written assessment from the interviewer.",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "recommendation": {
+          "type": "string",
+          "description": "Final interviewer recommendation.",
+          "enum": [
+            "Selected",
+            "Rejected",
+            "Further Evaluation"
+          ]
+        },
+        "evaluationDate": {
+          "type": "string",
+          "description": "Evaluation date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recruiter workspace owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when evaluation was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when evaluation was last updated."
+        }
+      },
+      "required": [
+        "candidateDocId",
+        "candidateId",
+        "interviewId",
+        "candidateName",
+        "appliedPosition",
+        "interviewerName",
+        "communicationScore",
+        "technicalScore",
+        "problemSolvingScore",
+        "overallScore",
+        "writtenFeedback",
+        "recommendation",
+        "evaluationDate",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Persistent recruitment workspace configuration for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "organizationName": {
+          "type": "string",
+          "description": "Organization display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "departmentName": {
+          "type": "string",
+          "description": "Department or talent team name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "defaultInterviewDuration": {
+          "type": "number",
+          "description": "Default interview slot duration in minutes."
+        },
+        "passingScoreThreshold": {
+          "type": "number",
+          "description": "Minimum evaluation score recommended for selection."
+        },
+        "autoSyncPipeline": {
+          "type": "boolean",
+          "description": "Automatically advance candidate stage upon interview scheduling and evaluation."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last settings update."
+        }
+      },
+      "required": [
+        "organizationName",
+        "departmentName",
+        "defaultInterviewDuration",
+        "passingScoreThreshold",
+        "autoSyncPipeline",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "SeedStatus": {
+      "title": "SeedStatus",
+      "description": "Tracks one-time sample dataset initialization per user workspace.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial synthetic dataset has been seeded."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when sample data was seeded."
+        }
+      },
+      "required": [
+        "seeded",
+        "ownerId",
+        "seededAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/candidates/{candidateDocId}": {
+      "schema": {
+        "$ref": "#/entities/Candidate"
+      },
+      "description": "Registered candidate records with PII isolated to workspace owner."
+    },
+    "/interviews/{interviewId}": {
+      "schema": {
+        "$ref": "#/entities/Interview"
+      },
+      "description": "Scheduled and completed interview records linked to candidates."
+    },
+    "/evaluations/{evaluationId}": {
+      "schema": {
+        "$ref": "#/entities/Evaluation"
+      },
+      "description": "Interview evaluation scorecards and hiring recommendations."
+    },
+    "/workspaceSettings/{userId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceSettings"
+      },
+      "description": "Per-user recruitment workspace settings."
+    },
+    "/seedStatus/{userId}": {
+      "schema": {
+        "$ref": "#/entities/SeedStatus"
+      },
+      "description": "One-time sample dataset seed sentinel document per user."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Orane TalentDesk – Recruitment Management System",
+  "description": "Enterprise CRM-inspired recruitment management system for Orane simulating candidate registration, application screening, interview scheduling, evaluation, and recruitment analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
